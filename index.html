@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HabitBuddy - Track Your Habits</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        
+        .habit-card {
+            transition: all 0.2s ease;
+        }
+        
+        .habit-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+        }
+        
+        .check-button {
+            transition: all 0.3s ease;
+        }
+        
+        .check-button.completed {
+            background: linear-gradient(135deg, #10b981, #059669);
+            transform: scale(1.1);
+        }
+        
+        .streak-pulse {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        .calendar-day {
+            transition: all 0.2s ease;
+        }
+        
+        .calendar-day.completed {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+        }
+        
+        .share-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- App Container -->
+    <div id="app" class="min-h-screen bg-gray-50">
+        
+        <!-- Login Screen -->
+        <div id="loginScreen" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-purple-50">
+            <div class="bg-white p-12 rounded-3xl shadow-2xl max-w-md w-full mx-4">
+                <div class="text-center mb-10">
+                    <div class="text-8xl mb-6">🎯</div>
+                    <h1 class="text-4xl font-bold text-gray-800 mb-3">HabitBuddy</h1>
+                    <p class="text-xl text-gray-600">Build habits that stick</p>
+                </div>
+                
+                <div class="space-y-6">
+                    <input type="email" id="emailInput" placeholder="Enter your email" 
+                           class="w-full p-4 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-lg">
+                    
+                    <button onclick="login()" class="w-full bg-blue-600 text-white p-4 rounded-xl font-semibold hover:bg-blue-700 transition-colors text-lg">
+                        Get Started
+                    </button>
+                    
+                    <div class="text-center text-gray-500 text-lg">or</div>
+                    
+                    <button onclick="loginWithGoogle()" class="w-full bg-white border border-gray-300 p-4 rounded-xl font-semibold hover:bg-gray-50 transition-colors flex items-center justify-center text-lg">
+                        <svg class="w-6 h-6 mr-3" viewBox="0 0 24 24">
+                            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                        </svg>
+                        Continue with Google
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Main App Screen -->
+        <div id="mainScreen" class="hidden min-h-screen">
+            <!-- Header -->
+            <div class="bg-gradient-to-r from-blue-600 to-purple-600 text-white">
+                <div class="max-w-6xl mx-auto px-8 py-12">
+                    <div class="flex justify-between items-center mb-6">
+                        <div>
+                            <h1 class="text-5xl font-bold mb-2">HabitBuddy</h1>
+                            <p class="text-xl text-blue-100" id="welcomeText">Welcome back! Keep building those habits 💪</p>
+                        </div>
+                        <button onclick="showAddHabit()" class="bg-white bg-opacity-20 px-6 py-3 rounded-xl hover:bg-opacity-30 transition-colors flex items-center space-x-2 text-lg font-semibold">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
+                            </svg>
+                            <span>Add New Habit</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Habits List -->
+            <div class="max-w-6xl mx-auto px-8 py-12">
+                <div id="habitsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Habits will be dynamically added here -->
+                </div>
+                
+                <div id="emptyState" class="text-center py-20 text-gray-500">
+                    <div class="text-8xl mb-6">🌱</div>
+                    <h3 class="text-3xl font-semibold mb-4">No habits yet</h3>
+                    <p class="text-xl mb-8 max-w-md mx-auto">Start building your first habit today and watch your consistency grow!</p>
+                    <button onclick="showAddHabit()" class="bg-blue-600 text-white px-8 py-4 rounded-xl font-semibold hover:bg-blue-700 transition-colors text-lg">
+                        Add Your First Habit
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Add Habit Modal -->
+        <div id="addHabitModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+            <div class="bg-white rounded-2xl p-8 w-full max-w-lg">
+                <h2 class="text-3xl font-bold mb-8 text-center">Add New Habit</h2>
+                
+                <div class="space-y-6">
+                    <div>
+                        <label class="block text-lg font-medium text-gray-700 mb-3">Habit Name</label>
+                        <input type="text" id="habitName" placeholder="e.g., Read 10 pages" 
+                               class="w-full p-4 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-lg">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-lg font-medium text-gray-700 mb-3">Choose an Emoji</label>
+                        <div class="grid grid-cols-6 gap-3" id="emojiGrid">
+                            <button class="emoji-btn p-4 text-3xl hover:bg-gray-100 rounded-lg transition-colors" data-emoji="📚">📚</button>
+                            <button class="emoji-btn p-4 text-3xl hover:bg-gray-100 rounded-lg transition-colors" data-emoji="🏃">🏃</button>
+                            <button class="emoji-btn p-4 text-3xl hover:bg-gray-100 rounded-lg transition-colors" data-emoji="💧">💧</button>
+                            <button class="emoji-btn p-4 text-3xl hover:bg-gray-100 rounded-lg transition-colors" data-emoji="🧘">🧘</button>
+                            <button class="emoji-btn p-4 text-3xl hover:bg-gray-100 rounded-lg transition-colors" data-emoji="💪">💪</button>
+                            <button class="emoji-btn p-4 text-3xl hover:bg-gray-100 rounded-lg transition-colors" data-emoji="🎯">🎯</button>
+                            <button class="emoji-btn p-4 text-3xl hover:bg-gray-100 rounded-lg transition-colors" data-emoji="✍️">✍️</button>
+                            <button class="emoji-btn p-4 text-3xl hover:bg-gray-100 rounded-lg transition-colors" data-emoji="🎵">🎵</button>
+                            <button class="emoji-btn p-4 text-3xl hover:bg-gray-100 rounded-lg transition-colors" data-emoji="🥗">🥗</button>
+                            <button class="emoji-btn p-4 text-3xl hover:bg-gray-100 rounded-lg transition-colors" data-emoji="😴">😴</button>
+                            <button class="emoji-btn p-4 text-3xl hover:bg-gray-100 rounded-lg transition-colors" data-emoji="📱">📱</button>
+                            <button class="emoji-btn p-4 text-3xl hover:bg-gray-100 rounded-lg transition-colors" data-emoji="🌟">🌟</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="flex space-x-4 mt-8">
+                    <button onclick="hideAddHabit()" class="flex-1 bg-gray-200 text-gray-800 p-4 rounded-xl font-semibold hover:bg-gray-300 transition-colors text-lg">
+                        Cancel
+                    </button>
+                    <button onclick="addHabit()" class="flex-1 bg-blue-600 text-white p-4 rounded-xl font-semibold hover:bg-blue-700 transition-colors text-lg">
+                        Add Habit
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Calendar Modal -->
+        <div id="calendarModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+            <div class="bg-white rounded-2xl p-8 w-full max-w-lg">
+                <div class="flex justify-between items-center mb-8">
+                    <h2 class="text-3xl font-bold" id="calendarTitle">Habit Calendar</h2>
+                    <button onclick="hideCalendar()" class="text-gray-500 hover:text-gray-700">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+                
+                <div id="calendarGrid" class="grid grid-cols-7 gap-2 text-center mb-8">
+                    <!-- Calendar will be generated here -->
+                </div>
+                
+                <div class="text-center">
+                    <button onclick="shareStreak()" class="bg-gradient-to-r from-purple-600 to-pink-600 text-white px-8 py-4 rounded-xl font-semibold hover:from-purple-700 hover:to-pink-700 transition-all text-lg">
+                        📸 Share My Streak
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Share Modal -->
+        <div id="shareModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+            <div class="bg-white rounded-2xl p-8 w-full max-w-lg">
+                <h2 class="text-3xl font-bold mb-8 text-center">Share Your Success! 🎉</h2>
+                
+                <div id="shareCard" class="share-card rounded-2xl p-10 text-white text-center mb-8">
+                    <div class="text-5xl mb-6" id="shareEmoji">🎯</div>
+                    <h3 class="text-3xl font-bold mb-4" id="shareHabitName">Reading</h3>
+                    <div class="text-7xl font-bold mb-4" id="shareStreak">7</div>
+                    <p class="text-2xl opacity-90">Day Streak! 🔥</p>
+                    <div class="mt-6 text-lg opacity-75">Built with HabitBuddy</div>
+                </div>
+                
+                <div class="space-y-4">
+                    <button onclick="downloadShareImage()" class="w-full bg-blue-600 text-white p-4 rounded-xl font-semibold hover:bg-blue-700 transition-colors text-lg">
+                        📱 Save to Photos
+                    </button>
+                    <button onclick="copyShareText()" class="w-full bg-gray-200 text-gray-800 p-4 rounded-xl font-semibold hover:bg-gray-300 transition-colors text-lg">
+                        📋 Copy Text
+                    </button>
+                    <button onclick="hideShare()" class="w-full text-gray-500 p-4 rounded-xl font-semibold hover:bg-gray-100 transition-colors text-lg">
+                        Close
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // App State
+        let currentUser = null;
+        let habits = [];
+        let selectedEmoji = '🎯';
+        let currentHabitForCalendar = null;
+
+        // Initialize app
+        function init() {
+            loadUserData();
+            if (currentUser) {
+                showMainScreen();
+            }
+        }
+
+        // Login functions
+        function login() {
+            const email = document.getElementById('emailInput').value.trim();
+            if (!email) {
+                alert('Please enter your email');
+                return;
+            }
+            
+            currentUser = { email: email, name: email.split('@')[0] };
+            saveUserData();
+            showMainScreen();
+        }
+
+        function loginWithGoogle() {
+            // Simulate Google login
+            currentUser = { email: 'user@gmail.com', name: 'User' };
+            saveUserData();
+            showMainScreen();
+        }
+
+        function showMainScreen() {
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('mainScreen').classList.remove('hidden');
+            document.getElementById('welcomeText').textContent = `Welcome back, ${currentUser.name}! Keep building those habits 💪`;
+            renderHabits();
+        }
+
+        // Habit management
+        function showAddHabit() {
+            document.getElementById('addHabitModal').classList.remove('hidden');
+            document.getElementById('habitName').value = '';
+            selectedEmoji = '🎯';
+            updateEmojiSelection();
+        }
+
+        function hideAddHabit() {
+            document.getElementById('addHabitModal').classList.add('hidden');
+        }
+
+        function addHabit() {
+            const name = document.getElementById('habitName').value.trim();
+            if (!name) {
+                alert('Please enter a habit name');
+                return;
+            }
+
+            const habit = {
+                id: Date.now(),
+                name: name,
+                emoji: selectedEmoji,
+                streak: 0,
+                completedDates: [],
+                lastCompleted: null,
+                created: new Date().toISOString()
+            };
+
+            habits.push(habit);
+            saveUserData();
+            renderHabits();
+            hideAddHabit();
+        }
+
+        function toggleHabit(habitId) {
+            const habit = habits.find(h => h.id === habitId);
+            const today = new Date().toDateString();
+            
+            if (habit.completedDates.includes(today)) {
+                // Uncomplete today
+                habit.completedDates = habit.completedDates.filter(date => date !== today);
+                habit.streak = Math.max(0, habit.streak - 1);
+            } else {
+                // Complete today
+                habit.completedDates.push(today);
+                
+                // Calculate streak
+                const yesterday = new Date();
+                yesterday.setDate(yesterday.getDate() - 1);
+                const yesterdayStr = yesterday.toDateString();
+                
+                if (habit.completedDates.includes(yesterdayStr) || habit.streak === 0) {
+                    habit.streak += 1;
+                } else {
+                    habit.streak = 1;
+                }
+                
+                habit.lastCompleted = today;
+            }
+            
+            saveUserData();
+            renderHabits();
+        }
+
+        function renderHabits() {
+            const container = document.getElementById('habitsContainer');
+            const emptyState = document.getElementById('emptyState');
+            
+            if (habits.length === 0) {
+                container.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            
+            emptyState.classList.add('hidden');
+            
+            container.innerHTML = habits.map(habit => {
+                const today = new Date().toDateString();
+                const isCompletedToday = habit.completedDates.includes(today);
+                
+                return `
+                    <div class="habit-card bg-white border border-gray-200 rounded-2xl p-8 shadow-sm hover:shadow-lg transition-all">
+                        <div class="text-center mb-6">
+                            <div class="text-6xl mb-4">${habit.emoji}</div>
+                            <h3 class="text-xl font-semibold text-gray-800 mb-2">${habit.name}</h3>
+                            <p class="text-lg text-gray-500">
+                                ${habit.streak > 0 ? `🔥 ${habit.streak} day streak` : 'Start your streak!'}
+                            </p>
+                        </div>
+                        
+                        <div class="flex items-center justify-center space-x-4">
+                            <button onclick="showCalendar(${habit.id})" class="text-gray-400 hover:text-gray-600 transition-colors p-3 rounded-lg hover:bg-gray-100">
+                                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 002 2z"/>
+                                </svg>
+                            </button>
+                            
+                            <button onclick="toggleHabit(${habit.id})" 
+                                    class="check-button w-16 h-16 rounded-full border-4 flex items-center justify-center font-bold text-lg ${isCompletedToday ? 'completed border-green-500 bg-green-500' : 'border-blue-400 bg-blue-50 hover:bg-blue-100 hover:border-blue-500 text-blue-600'}">
+                                ${isCompletedToday ? '<svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>' : '✓'}
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Emoji selection
+        document.addEventListener('click', function(e) {
+            if (e.target.classList.contains('emoji-btn')) {
+                selectedEmoji = e.target.dataset.emoji;
+                updateEmojiSelection();
+            }
+        });
+
+        function updateEmojiSelection() {
+            document.querySelectorAll('.emoji-btn').forEach(btn => {
+                btn.classList.remove('bg-blue-100', 'ring-2', 'ring-blue-500');
+                if (btn.dataset.emoji === selectedEmoji) {
+                    btn.classList.add('bg-blue-100', 'ring-2', 'ring-blue-500');
+                }
+            });
+        }
+
+        // Calendar functions
+        function showCalendar(habitId) {
+            currentHabitForCalendar = habits.find(h => h.id === habitId);
+            document.getElementById('calendarModal').classList.remove('hidden');
+            document.getElementById('calendarTitle').textContent = `${currentHabitForCalendar.emoji} ${currentHabitForCalendar.name}`;
+            renderCalendar();
+        }
+
+        function hideCalendar() {
+            document.getElementById('calendarModal').classList.add('hidden');
+        }
+
+        function renderCalendar() {
+            const grid = document.getElementById('calendarGrid');
+            const today = new Date();
+            const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+            const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+            
+            // Days of week header
+            const daysOfWeek = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+            let calendarHTML = daysOfWeek.map(day => 
+                `<div class="text-sm font-semibold text-gray-500 p-3">${day}</div>`
+            ).join('');
+            
+            // Empty cells for days before month starts
+            for (let i = 0; i < firstDay.getDay(); i++) {
+                calendarHTML += '<div class="p-3"></div>';
+            }
+            
+            // Days of the month
+            for (let day = 1; day <= lastDay.getDate(); day++) {
+                const date = new Date(today.getFullYear(), today.getMonth(), day);
+                const dateStr = date.toDateString();
+                const isCompleted = currentHabitForCalendar.completedDates.includes(dateStr);
+                const isToday = date.toDateString() === today.toDateString();
+                
+                calendarHTML += `
+                    <div class="calendar-day p-3 text-lg font-medium rounded-lg ${isCompleted ? 'completed' : 'text-gray-700'} ${isToday ? 'ring-2 ring-blue-500' : ''}">
+                        ${day}
+                    </div>
+                `;
+            }
+            
+            grid.innerHTML = calendarHTML;
+        }
+
+        // Share functions
+        function shareStreak() {
+            if (!currentHabitForCalendar) return;
+            
+            document.getElementById('shareEmoji').textContent = currentHabitForCalendar.emoji;
+            document.getElementById('shareHabitName').textContent = currentHabitForCalendar.name;
+            document.getElementById('shareStreak').textContent = currentHabitForCalendar.streak;
+            
+            document.getElementById('shareModal').classList.remove('hidden');
+        }
+
+        function hideShare() {
+            document.getElementById('shareModal').classList.add('hidden');
+        }
+
+        function downloadShareImage() {
+            // Create canvas for image generation
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = 400;
+            canvas.height = 500;
+            
+            // Create gradient background
+            const gradient = ctx.createLinearGradient(0, 0, 400, 500);
+            gradient.addColorStop(0, '#667eea');
+            gradient.addColorStop(1, '#764ba2');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, 400, 500);
+            
+            // Add text
+            ctx.fillStyle = 'white';
+            ctx.textAlign = 'center';
+            
+            // Emoji
+            ctx.font = '60px Arial';
+            ctx.fillText(currentHabitForCalendar.emoji, 200, 120);
+            
+            // Habit name
+            ctx.font = 'bold 32px Arial';
+            ctx.fillText(currentHabitForCalendar.name, 200, 180);
+            
+            // Streak number
+            ctx.font = 'bold 80px Arial';
+            ctx.fillText(currentHabitForCalendar.streak.toString(), 200, 280);
+            
+            // "Day Streak!" text
+            ctx.font = '28px Arial';
+            ctx.fillText('Day Streak! 🔥', 200, 330);
+            
+            // App name
+            ctx.font = '18px Arial';
+            ctx.globalAlpha = 0.7;
+            ctx.fillText('Built with HabitBuddy', 200, 420);
+            
+            // Download
+            const link = document.createElement('a');
+            link.download = `${currentHabitForCalendar.name}-${currentHabitForCalendar.streak}-day-streak.png`;
+            link.href = canvas.toDataURL();
+            link.click();
+            
+            alert('Image saved! 📸 Share it on your social media to inspire others!');
+        }
+
+        function copyShareText() {
+            const text = `🎉 Just hit a ${currentHabitForCalendar.streak}-day streak with my "${currentHabitForCalendar.name}" habit! ${currentHabitForCalendar.emoji} Building consistency one day at a time with HabitBuddy! #HabitTracker #Consistency #PersonalGrowth`;
+            
+            navigator.clipboard.writeText(text).then(() => {
+                alert('Text copied! 📋 Paste it anywhere to share your success!');
+            }).catch(() => {
+                // Fallback for older browsers
+                const textArea = document.createElement('textarea');
+                textArea.value = text;
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textArea);
+                alert('Text copied! 📋 Paste it anywhere to share your success!');
+            });
+        }
+
+        // Data persistence
+        function saveUserData() {
+            localStorage.setItem('habitBuddyUser', JSON.stringify(currentUser));
+            localStorage.setItem('habitBuddyHabits', JSON.stringify(habits));
+        }
+
+        function loadUserData() {
+            const userData = localStorage.getItem('habitBuddyUser');
+            const habitsData = localStorage.getItem('habitBuddyHabits');
+            
+            if (userData) {
+                currentUser = JSON.parse(userData);
+            }
+            
+            if (habitsData) {
+                habits = JSON.parse(habitsData);
+            }
+        }
+
+        // Initialize app when page loads
+        init();
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'97641090d7a7a0b7',t:'MTc1NjM4Njc5My4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
